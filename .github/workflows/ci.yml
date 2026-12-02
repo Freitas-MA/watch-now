@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: npm ci + build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      # @mui/material declares @emotion/react and @emotion/styled as optional
+      # peer dependencies, so npm ci skips them and vite build fails with
+      # "CacheProvider is not exported". Install the exact versions pinned in
+      # package-lock.json without touching app files (--no-save).
+      - name: Install MUI peer dependencies
+        run: npm install --no-save @emotion/react@11.11.0 @emotion/styled@11.11.0
+
+      - name: Build
+        run: npm run build
